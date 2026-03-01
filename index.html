@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>CodePencil · Extreme Trading</title>
+  <!-- PWA / iOS meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="CodePencil">
+  <meta name="theme-color" content="#2b2b2b" id="theme-color-meta">
+  <link rel="manifest" href="manifest.json">
+  <!-- Google Fonts: Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <!-- Izetost CDN (mandatory) -->
+  <script src="https://cdn.izetost.io/izetost.min.js"></script>
+  <style>
+    /* ----- RESET & GLOBAL ----- */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body {
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+    /* Theme variables – pencil default */
+    body.theme-pencil {
+      --bg-primary: #f5f5f5;        /* paper white */
+      --bg-secondary: #ffffff;
+      --bg-elevated: #ffffff;
+      --text-primary: #2b2b2b;       /* graphite */
+      --text-secondary: #444444;
+      --text-tertiary: #888888;
+      --border-light: #e0e0e0;
+      --accent: #2b2b2b;
+      --shadow: 0 2px 8px rgba(0,0,0,0.04);
+      --header-bg: #ffffff;
+      --nav-bg: #ffffff;
+      --chart-grid: #dddddd;
+      --positive: #2b7d4b;
+      --negative: #b33c3c;
+    }
+    body.theme-white {
+      --bg-primary: #ffffff;
+      --bg-secondary: #fafafa;
+      --bg-elevated: #ffffff;
+      --text-primary: #1d1d1f;
+      --text-secondary: #3a3a3c;
+      --text-tertiary: #8e8e93;
+      --border-light: #f0f0f0;
+      --accent: #000000;
+      --shadow: 0 2px 10px rgba(0,0,0,0.02);
+      --header-bg: #ffffff;
+      --nav-bg: #ffffff;
+      --chart-grid: #e5e5e5;
+      --positive: #2b7d4b;
+      --negative: #b33c3c;
+    }
+    button, .clickable {
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: inherit;
+    }
+    /* ----- SPLASH SCREEN ----- */
+    #splash {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-color: #2b2b2b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    body.theme-white #splash {
+      background-color: #ffffff;
+    }
+    .splash-title {
+      color: #f5f5f5;
+      font-size: 2.4rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      margin-bottom: 24px;
+    }
+    body.theme-white .splash-title {
+      color: #2b2b2b;
+    }
+    .spinner-container {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .half-circle {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      border-top-color: #888888;
+      border-right-color: #888888;
+      transform: rotate(0deg);
+      animation: spin 1.2s linear infinite;
+    }
+    .dots {
+      display: flex;
+      gap: 8px;
+      z-index: 2;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      background-color: #f5f5f5;
+      border-radius: 50%;
+      opacity: 0.6;
+      animation: pulse 1.4s infinite ease-in-out;
+    }
+    body.theme-white .dot {
+      background-color: #2b2b2b;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.3; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    /* ----- MAIN APP ----- */
+    #app {
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-primary);
+    }
+    /* ----- HEADER ----- */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background-color: var(--header-bg);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .menu-btn {
+      font-size: 1.6rem;
+      color: var(--text-primary);
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .menu-btn:hover {
+      background-color: rgba(0,0,0,0.03);
+    }
+    .app-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .theme-toggle {
+      font-size: 1.4rem;
+      color: var(--text-secondary);
+      width: 44px; height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+    /* ----- NAVIGATION PANEL ----- */
+    #navPanel {
+      position: fixed;
+      top: 0;
+      left: -280px;
+      width: 260px;
+      height: 100vh;
+      background-color: var(--nav-bg);
+      box-shadow: var(--shadow);
+      z-index: 300;
+      transition: left 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+      padding: 24px 0 32px 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-light);
+    }
+    #navPanel.open {
+      left: 0;
+    }
+    .nav-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.2);
+      z-index: 250;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.2s;
+      backdrop-filter: blur(2px);
+    }
+    .nav-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .nav-items {
+      list-style: none;
+      flex: 1;
+      margin-top: 40px;
+    }
+    .nav-items li {
+      padding: 14px 24px;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-left: 3px solid transparent;
+      transition: 0.15s;
+    }
+    .nav-items li i {
+      width: 24px;
+      font-size: 1.2rem;
+      color: var(--text-tertiary);
+    }
+    .nav-items li.active {
+      background-color: rgba(0,0,0,0.02);
+      border-left-color: var(--accent);
+      color: var(--accent);
+    }
+    .nav-items li.active i {
+      color: var(--accent);
+    }
+    .developer-profile {
+      padding: 24px;
+      border-top: 1px solid var(--border-light);
+      text-align: center;
+    }
+    .dev-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--border-light);
+      margin-bottom: 12px;
+    }
+    .dev-name {
+      font-weight: 600;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .dev-name i {
+      color: #1DA1F2;
+      font-size: 1rem;
+    }
+    .dev-instagram {
+      margin-top: 8px;
+      font-size: 0.9rem;
+    }
+    .dev-instagram a {
+      color: var(--text-tertiary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    /* ----- MAIN CONTENT ----- */
+    .main-content {
+      flex: 1;
+      padding: 20px 16px;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    /* ----- BOTTOM INFO BAR ----- */
+    .bottom-info {
+      background-color: var(--bg-elevated);
+      border-top: 1px solid var(--border-light);
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      backdrop-filter: blur(8px);
+    }
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .info-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+    }
+    .info-value {
+      font-weight: 600;
+    }
+    /* ----- CARD STYLES ----- */
+    .card {
+      background-color: var(--bg-elevated);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-light);
+    }
+    .price-large {
+      font-size: 2.4rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .change-positive { color: var(--positive); }
+    .change-negative { color: var(--negative); }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .btn {
+      background-color: var(--accent);
+      color: white;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-weight: 600;
+      font-size: 1rem;
+      transition: opacity 0.2s;
+      border: none;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+    }
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 0.9rem;
+    }
+    .btn:active { opacity: 0.7; }
+    .chart-wrapper {
+      width: 100%;
+      margin: 12px 0;
+    }
+    /* ----- ORDER BOOK ----- */
+    .order-book {
+      display: flex;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .order-side {
+      flex: 1;
+    }
+    .order-header {
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+    }
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border-light);
+    }
+    .bid-price { color: var(--positive); }
+    .ask-price { color: var(--negative); }
+    /* ----- TOP MOVERS ----- */
+    .movers-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mover-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mover-symbol {
+      font-weight: 600;
+    }
+    .mover-change {
+      font-weight: 500;
+    }
+    /* ----- NEWS TICKER ----- */
+    .news-ticker {
+      background-color: var(--bg-secondary);
+      border-radius: 40px;
+      padding: 10px 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      position: relative;
+    }
+    .news-ticker span {
+      display: inline-block;
+      animation: ticker 20s linear infinite;
+      padding-left: 100%;
+    }
+    .news-ticker span i {
+      margin: 0 16px;
+      color: var(--text-tertiary);
+    }
+    @keyframes ticker {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    /* ----- TIMEFRAME SELECTOR ----- */
+    .timeframe-selector {
+      display: flex;
+      gap: 10px;
+      margin: 15px 0;
+    }
+    .timeframe-btn {
+      padding: 6px 14px;
+      border-radius: 40px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      border: 1px solid var(--border-light);
+    }
+    .timeframe-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    /* ----- UTILITIES ----- */
+    .hidden { display: none !important; }
+    .text-small { font-size: 0.85rem; color: var(--text-tertiary); }
+    .mt-2 { margin-top: 8px; }
+  </style>
+</head>
+<body class="theme-pencil">
+  <!-- SPLASH SCREEN -->
+  <div id="splash">
+    <div class="splash-title">CodePencil</div>
+    <div class="spinner-container">
+      <div class="half-circle"></div>
+      <div class="dots">
+        <span class="dot"></span>
+        <span class="dot"></span>
+        <span class="dot"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <button class="menu-btn" id="menuToggle"><i class="fas fa-bars"></i></button>
+      <span class="app-title">CodePencil</span>
+      <button class="theme-toggle" id="themeToggle"><i class="fas fa-sun"></i></button>
+    </header>
+
+    <!-- Navigation Panel -->
+    <div id="navPanel">
+      <ul class="nav-items">
+        <li data-page="dashboard" class="active"><i class="fas fa-chart-line"></i> Dashboard</li>
+        <li data-page="trade"><i class="fas fa-arrow-right-arrow-left"></i> Trade</li>
+        <li data-page="portfolio"><i class="fas fa-briefcase"></i> Portfolio</li>
+        <li data-page="analytics"><i class="fas fa-chart-pie"></i> Analytics</li>
+        <li data-page="settings"><i class="fas fa-sliders-h"></i> Settings</li>
+      </ul>
+      <div class="developer-profile">
+        <img src="a.jpg" alt="Anshu Rajhans" class="dev-img" onerror="this.src='https://via.placeholder.com/80?text=AR'">
+        <div class="dev-name">
+          Anshu Rajhans <i class="fas fa-check-circle" style="color:#1DA1F2;"></i>
+        </div>
+        <div class="dev-instagram">
+          <a href="https://instagram.com/" target="_blank" rel="noopener noreferrer">
+            <i class="fab fa-instagram"></i> @anshu_rajhans
+          </a>
+        </div>
+      </div>
+    </div>
+    <div id="navOverlay" class="nav-overlay"></div>
+
+    <!-- Main dynamic content -->
+    <main class="main-content" id="mainContent">
+      <!-- pages injected by JS -->
+    </main>
+
+    <!-- Bottom trading info -->
+    <div class="bottom-info" id="bottomInfo">
+      <div class="info-item">
+        <span class="info-label">Balance</span>
+        <span class="info-value" id="balanceDisplay">$10,000</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Portfolio</span>
+        <span class="info-value" id="portfolioValueDisplay">$10,250</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">P&L</span>
+        <span class="info-value" id="pnlDisplay">+$250</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ----- THEME & INIT -----
+      const themeToggle = document.getElementById('themeToggle');
+      const body = document.body;
+      const themeColorMeta = document.getElementById('theme-color-meta');
+      
+      // Load saved theme
+      const savedTheme = localStorage.getItem('codepencil-theme') || 'pencil';
+      body.classList.remove('theme-pencil', 'theme-white');
+      body.classList.add(`theme-${savedTheme}`);
+      updateThemeIcon(savedTheme);
+      themeColorMeta.setAttribute('content', savedTheme === 'pencil' ? '#2b2b2b' : '#ffffff');
+
+      function updateThemeIcon(theme) {
+        const icon = themeToggle.querySelector('i');
+        icon.className = theme === 'pencil' ? 'fas fa-moon' : 'fas fa-sun';
+      }
+
+      themeToggle.addEventListener('click', () => {
+        const isPencil = body.classList.contains('theme-pencil');
+        const newTheme = isPencil ? 'white' : 'pencil';
+        body.classList.remove('theme-pencil', 'theme-white');
+        body.classList.add(`theme-${newTheme}`);
+        localStorage.setItem('codepencil-theme', newTheme);
+        updateThemeIcon(newTheme);
+        themeColorMeta.setAttribute('content', newTheme === 'pencil' ? '#2b2b2b' : '#ffffff');
+        if (window.activeCharts) {
+          window.activeCharts.forEach(chart => chart?.update());
+        }
+      });
+
+      // ----- SPLASH SCREEN -----
+      const splash = document.getElementById('splash');
+      const app = document.getElementById('app');
+      const isFirstVisit = !localStorage.getItem('codepencil-visited');
+      
+      if (!isFirstVisit) {
+        splash.style.display = 'none';
+        app.style.opacity = '1';
+      } else {
+        gsap.timeline({ onComplete: () => {
+          splash.style.opacity = '0';
+          setTimeout(() => {
+            splash.style.display = 'none';
+            app.style.opacity = '1';
+          }, 500);
+        }}).to({}, { duration: 2.5 });
+        localStorage.setItem('codepencil-visited', 'true');
+      }
+
+      // ----- SIMULATION STATE (EXTREME) -----
+      let balance = 10000;
+      let quantity = 10; // shares of primary asset
+      let currentPrice = 150.25;
+      let priceHistory = Array.from({ length: 100 }, (_, i) => 150 + Math.sin(i/10)*10 + Math.random()*5);
+      let portfolioHistory = Array.from({ length: 100 }, (_, i) => balance + quantity * (150 + Math.sin(i/10)*10));
+      
+      // Order book simulation
+      let bids = [
+        { price: currentPrice - 0.10, size: 1200 },
+        { price: currentPrice - 0.25, size: 2500 },
+        { price: currentPrice - 0.40, size: 800 },
+        { price: currentPrice - 0.55, size: 3000 },
+        { price: currentPrice - 0.70, size: 1500 }
+      ];
+      let asks = [
+        { price: currentPrice + 0.15, size: 900 },
+        { price: currentPrice + 0.30, size: 2100 },
+        { price: currentPrice + 0.45, size: 1300 },
+        { price: currentPrice + 0.60, size: 2700 },
+        { price: currentPrice + 0.75, size: 1800 }
+      ];
+
+      // Top movers simulation
+      const topMovers = [
+        { symbol: 'AAPL', price: 175.30, change: 2.4 },
+        { symbol: 'MSFT', price: 332.50, change: -1.2 },
+        { symbol: 'GOOGL', price: 138.20, change: 0.8 },
+        { symbol: 'AMZN', price: 145.75, change: 3.1 },
+        { symbol: 'TSLA', price: 245.60, change: -2.7 }
+      ];
+
+      // News headlines
+      const newsHeadlines = [
+        'Fed holds rates steady',
+        'Tech earnings beat expectations',
+        'Oil prices surge 5%',
+        'Market rally continues',
+        'Inflation data due tomorrow',
+        'CodePencil launches extreme mode'
+      ];
+
+      // Settings
+      let soundEnabled = localStorage.getItem('soundEnabled') !== 'false';
+      let refreshRate = parseInt(localStorage.getItem('refreshRate')) || 5000; // ms
+
+      const updateBottomInfo = () => {
+        const portfolioValue = quantity * currentPrice;
+        const totalValue = balance + portfolioValue;
+        const pnl = totalValue - 10000;
+        document.getElementById('balanceDisplay').innerText = `$${balance.toFixed(2)}`;
+        document.getElementById('portfolioValueDisplay').innerText = `$${portfolioValue.toFixed(2)}`;
+        document.getElementById('pnlDisplay').innerHTML = (pnl >= 0 ? '+' : '') + `$${pnl.toFixed(2)}`;
+      };
+
+      // ----- CHART MANAGEMENT -----
+      window.activeCharts = [];
+
+      function destroyCharts() {
+        if (window.activeCharts) {
+          window.activeCharts.forEach(chart => chart?.destroy());
+        }
+        window.activeCharts = [];
+      }
+
+      // ----- PAGE RENDERING -----
+      const mainContent = document.getElementById('mainContent');
+      const navItems = document.querySelectorAll('.nav-items li');
+      const navPanel = document.getElementById('navPanel');
+      const navOverlay = document.getElementById('navOverlay');
+      const menuToggle = document.getElementById('menuToggle');
+
+      navOverlay.addEventListener('click', () => {
+        navPanel.classList.remove('open');
+        navOverlay.classList.remove('active');
+      });
+      menuToggle.addEventListener('click', () => {
+        navPanel.classList.toggle('open');
+        navOverlay.classList.toggle('active');
+      });
+
+      function setActivePage(pageId) {
+        navItems.forEach(li => {
+          li.classList.remove('active');
+          if (li.dataset.page === pageId) li.classList.add('active');
+        });
+        navPanel.classList.remove('open');
+        navOverlay.classList.remove('active');
+        renderPage(pageId);
+      }
+
+      navItems.forEach(li => {
+        li.addEventListener('click', () => setActivePage(li.dataset.page));
+      });
+
+      function renderPage(page) {
+        destroyCharts();
+        let html = '';
+        if (page === 'dashboard') {
+          html = `
+            <div class="card">
+              <h3>Market Overview</h3>
+              <div class="price-large">$${currentPrice.toFixed(2)}</div>
+              <div class="change-positive">+2.34 (1.58%)</div>
+              <div class="chart-wrapper" style="height:180px;">
+                <canvas id="chartDashboard" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <div class="row" style="margin-bottom:0;">
+                <h4>Top Movers</h4>
+                <span class="text-small">1D change</span>
+              </div>
+              <div class="movers-list">
+                ${topMovers.map(m => `
+                  <div class="mover-item">
+                    <span class="mover-symbol">${m.symbol}</span>
+                    <span class="mover-price">$${m.price.toFixed(2)}</span>
+                    <span class="mover-change ${m.change >=0 ? 'change-positive' : 'change-negative'}">${m.change >=0 ? '+' : ''}${m.change}%</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            <div class="card">
+              <h4>Market News</h4>
+              <div class="news-ticker">
+                <span>${newsHeadlines.map(h => `<i class="fas fa-newspaper"></i> ${h}`).join(' • ')}</span>
+              </div>
+            </div>
+          `;
+        } else if (page === 'trade') {
+          html = `
+            <div class="card">
+              <h3>Trade · SIM</h3>
+              <div class="price-large">$${currentPrice.toFixed(2)}</div>
+              <div class="timeframe-selector">
+                <button class="timeframe-btn active" data-tf="1D">1D</button>
+                <button class="timeframe-btn" data-tf="1W">1W</button>
+                <button class="timeframe-btn" data-tf="1M">1M</button>
+              </div>
+              <div class="chart-wrapper" style="height:160px;">
+                <canvas id="chartTrade" style="width:100%; height:100%;"></canvas>
+              </div>
+              <div class="order-book">
+                <div class="order-side">
+                  <div class="order-header">Bids</div>
+                  ${bids.map(b => `<div class="order-row"><span class="bid-price">$${b.price.toFixed(2)}</span><span>${b.size}</span></div>`).join('')}
+                </div>
+                <div class="order-side">
+                  <div class="order-header">Asks</div>
+                  ${asks.map(a => `<div class="order-row"><span class="ask-price">$${a.price.toFixed(2)}</span><span>${a.size}</span></div>`).join('')}
+                </div>
+              </div>
+              <div class="row" style="margin-top: 20px;">
+                <button class="btn btn-outline" id="buyBtn">Buy 1</button>
+                <button class="btn" id="sellBtn">Sell 1</button>
+              </div>
+            </div>
+          `;
+        } else if (page === 'portfolio') {
+          const allocationData = [quantity * currentPrice, balance];
+          html = `
+            <div class="card">
+              <h3>Portfolio Performance</h3>
+              <div class="chart-wrapper" style="height:200px;">
+                <canvas id="chartPortfolio" style="width:100%; height:100%;"></canvas>
+              </div>
+              <div class="row">
+                <span>Holdings</span><strong>${quantity} shares</strong>
+              </div>
+              <div class="row">
+                <span>Total value</span><strong>$${(balance + quantity*currentPrice).toFixed(2)}</strong>
+              </div>
+            </div>
+            <div class="card">
+              <h4>Allocation</h4>
+              <div class="chart-wrapper" style="height:150px;">
+                <canvas id="chartAllocation" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+          `;
+        } else if (page === 'analytics') {
+          html = `
+            <div class="card">
+              <h4>Returns Distribution (30d)</h4>
+              <div class="chart-wrapper" style="height:150px;">
+                <canvas id="chartAnalytics1" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <h4>Volume Profile</h4>
+              <div class="chart-wrapper" style="height:150px;">
+                <canvas id="chartAnalytics2" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+            <div class="card">
+              <h4>Volatility (VIX)</h4>
+              <div class="chart-wrapper" style="height:150px;">
+                <canvas id="chartAnalytics3" style="width:100%; height:100%;"></canvas>
+              </div>
+            </div>
+          `;
+        } else if (page === 'settings') {
+          html = `
+            <div class="card">
+              <h3>Settings</h3>
+              <div class="row">
+                <span>Sound effects</span>
+                <label class="switch">
+                  <input type="checkbox" id="soundToggle" ${soundEnabled ? 'checked' : ''}>
+                </label>
+              </div>
+              <div class="row">
+                <span>Refresh rate</span>
+                <select id="refreshRateSelect">
+                  <option value="2000" ${refreshRate === 2000 ? 'selected' : ''}>2 sec</option>
+                  <option value="5000" ${refreshRate === 5000 ? 'selected' : ''}>5 sec</option>
+                  <option value="10000" ${refreshRate === 10000 ? 'selected' : ''}>10 sec</option>
+                </select>
+              </div>
+              <div class="row">
+                <span>Reset simulation</span>
+                <button class="btn-outline btn-small" id="resetSimBtn">Reset to 10k</button>
+              </div>
+              <div class="row">
+                <span>Clear storage</span>
+                <button class="btn-outline btn-small" id="clearStorageBtn">Clear & reload</button>
+              </div>
+              <div class="row">
+                <span>Theme preference</span>
+                <button class="btn-outline btn-small" id="resetThemeBtn">Use pencil</button>
+              </div>
+            </div>
+          `;
+        }
+        mainContent.innerHTML = html;
+
+        setTimeout(() => {
+          if (page === 'dashboard') {
+            initDashboardCharts();
+            attachTimeframeListeners();
+          }
+          if (page === 'trade') {
+            initTradeCharts();
+            attachTimeframeListeners();
+            attachTradeListeners();
+          }
+          if (page === 'portfolio') {
+            initPortfolioCharts();
+            initAllocationChart();
+          }
+          if (page === 'analytics') initAnalyticsCharts();
+          if (page === 'settings') attachSettingsListeners();
+        }, 50);
+      }
+
+      // Chart initializers (with extreme data)
+      function initDashboardCharts() {
+        const ctx = document.getElementById('chartDashboard').getContext('2d');
+        const chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: Array.from({ length: 50 }, (_, i) => i),
+            datasets: [{
+              label: 'Price',
+              data: priceHistory.slice(-50),
+              borderColor: '#2b2b2b',
+              backgroundColor: 'rgba(43,43,43,0.05)',
+              tension: 0.2,
+              fill: true,
+              pointRadius: 0,
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+        window.activeCharts.push(chart);
+      }
+
+      function initTradeCharts() {
+        const ctx = document.getElementById('chartTrade').getContext('2d');
+        const chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: Array.from({ length: 30 }, (_, i) => i),
+            datasets: [{
+              label: 'Price',
+              data: priceHistory.slice(-30),
+              borderColor: '#444444',
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false,
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+        window.activeCharts.push(chart);
+      }
+
+      function initPortfolioCharts() {
+        const ctx = document.getElementById('chartPortfolio').getContext('2d');
+        const chart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: Array.from({ length: 50 }, (_, i) => i),
+            datasets: [{
+              label: 'Portfolio value',
+              data: portfolioHistory.slice(-50),
+              borderColor: '#2b2b2b',
+              backgroundColor: 'rgba(43,43,43,0.05)',
+              fill: true,
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+        window.activeCharts.push(chart);
+      }
+
+      function initAllocationChart() {
+        const ctx = document.getElementById('chartAllocation').getContext('2d');
+        const chart = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Stocks', 'Cash'],
+            datasets: [{
+              data: [quantity * currentPrice, balance],
+              backgroundColor: ['#2b2b2b', '#888888'],
+              borderWidth: 0,
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+        window.activeCharts.push(chart);
+      }
+
+      function initAnalyticsCharts() {
+        const ctx1 = document.getElementById('chartAnalytics1').getContext('2d');
+        const chart1 = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: ['-5%', '-3%', '0%', '+3%', '+5%'],
+            datasets: [{
+              label: 'Frequency',
+              data: [2, 5, 8, 6, 3],
+              backgroundColor: '#444444',
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+        const ctx2 = document.getElementById('chartAnalytics2').getContext('2d');
+        const chart2 = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+            datasets: [{
+              label: 'Volume',
+              data: [3200, 3800, 2900, 4100, 4500, 2100, 1800],
+              borderColor: '#888888',
+              fill: false,
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+        const ctx3 = document.getElementById('chartAnalytics3').getContext('2d');
+        const chart3 = new Chart(ctx3, {
+          type: 'line',
+          data: {
+            labels: Array.from({ length: 20 }, (_, i) => i),
+            datasets: [{
+              label: 'VIX',
+              data: Array.from({ length: 20 }, () => 18 + Math.random()*5),
+              borderColor: '#2b2b2b',
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false }
+        });
+        window.activeCharts.push(chart1, chart2, chart3);
+      }
+
+      function attachTimeframeListeners() {
+        document.querySelectorAll('.timeframe-btn').forEach(btn => {
+          btn.addEventListener('click', function() {
+            document.querySelectorAll('.timeframe-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            // Simulate data change (in real app would fetch new data)
+            Swal.fire({ icon: 'info', title: 'Timeframe changed', text: 'Data updated', timer: 1000, showConfirm: false });
+          });
+        });
+      }
+
+      function attachTradeListeners() {
+        document.getElementById('buyBtn')?.addEventListener('click', () => {
+          if (balance >= currentPrice) {
+            balance -= currentPrice;
+            quantity++;
+            if (soundEnabled) playSound();
+            Swal.fire({ icon: 'success', title: 'Bought 1 share', timer: 1500, showConfirm: false });
+            updateBottomInfo();
+            renderPage('trade');
+          } else {
+            Swal.fire({ icon: 'error', title: 'Insufficient balance' });
+          }
+        });
+        document.getElementById('sellBtn')?.addEventListener('click', () => {
+          if (quantity > 0) {
+            balance += currentPrice;
+            quantity--;
+            if (soundEnabled) playSound();
+            Swal.fire({ icon: 'success', title: 'Sold 1 share', timer: 1500, showConfirm: false });
+            updateBottomInfo();
+            renderPage('trade');
+          } else {
+            Swal.fire({ icon: 'error', title: 'No shares to sell' });
+          }
+        });
+      }
+
+      function playSound() {
+        // Simple beep using Web Audio API
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.frequency.value = 800;
+        gainNode.gain.value = 0.1;
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.1);
+      }
+
+      function attachSettingsListeners() {
+        const soundToggle = document.getElementById('soundToggle');
+        soundToggle.addEventListener('change', (e) => {
+          soundEnabled = e.target.checked;
+          localStorage.setItem('soundEnabled', soundEnabled);
+        });
+
+        const refreshSelect = document.getElementById('refreshRateSelect');
+        refreshSelect.addEventListener('change', (e) => {
+          refreshRate = parseInt(e.target.value);
+          localStorage.setItem('refreshRate', refreshRate);
+          // Restart interval with new rate
+          clearInterval(updateInterval);
+          startUpdateInterval();
+        });
+
+        document.getElementById('resetSimBtn')?.addEventListener('click', () => {
+          balance = 10000; quantity = 10; currentPrice = 150.25;
+          updateBottomInfo();
+          Swal.fire('Reset', 'Simulation reset to initial state', 'info');
+        });
+        document.getElementById('clearStorageBtn')?.addEventListener('click', () => {
+          localStorage.clear();
+          Swal.fire('Cleared', 'Storage cleared, reloading...', 'success').then(() => location.reload());
+        });
+        document.getElementById('resetThemeBtn')?.addEventListener('click', () => {
+          localStorage.removeItem('codepencil-theme');
+          body.classList.remove('theme-pencil', 'theme-white');
+          body.classList.add('theme-pencil');
+          updateThemeIcon('pencil');
+          themeColorMeta.setAttribute('content', '#2b2b2b');
+        });
+      }
+
+      // Real-time updates
+      function updateMarketData() {
+        const change = (Math.random() - 0.48) * 2.5;
+        currentPrice = Math.max(50, currentPrice + change);
+        priceHistory.push(currentPrice);
+        priceHistory.shift();
+        portfolioHistory.push(balance + quantity * currentPrice);
+        portfolioHistory.shift();
+
+        // Update order book around new price
+        bids = bids.map((b, i) => ({ price: currentPrice - 0.1 - i*0.15, size: Math.floor(Math.random()*2000)+500 }));
+        asks = asks.map((a, i) => ({ price: currentPrice + 0.15 + i*0.15, size: Math.floor(Math.random()*2000)+500 }));
+
+        updateBottomInfo();
+
+        // Refresh current page
+        const activePage = document.querySelector('.nav-items li.active')?.dataset.page || 'dashboard';
+        renderPage(activePage);
+      }
+
+      let updateInterval;
+      function startUpdateInterval() {
+        updateInterval = setInterval(updateMarketData, refreshRate);
+      }
+      startUpdateInterval();
+
+      // Initial render
+      setActivePage('dashboard');
+      updateBottomInfo();
+    })();
+  </script>
+</body>
+</html>
